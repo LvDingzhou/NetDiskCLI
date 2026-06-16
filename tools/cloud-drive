@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROVIDER="${1:-}"
+ACTION="${2:-}"
+
+usage() {
+  cat <<'EOF'
+用法:
+  cloud-drive baidu user
+  cloud-drive baidu list [远端目录]
+  cloud-drive baidu upload <本地文件> <远端目录>
+  cloud-drive baidu download <远端文件>
+
+  cloud-drive quark user
+  cloud-drive quark list [远端目录]
+  cloud-drive quark upload <本地文件> <远端路径或目录/>
+  cloud-drive quark download <远端文件> [本地路径]
+EOF
+}
+
+case "$PROVIDER" in
+  baidu)
+    export BAIDUPCS_GO_CONFIG_DIR="$ROOT/config/baidupcs"
+    CLI="$ROOT/bin/BaiduPCS-Go"
+    case "$ACTION" in
+      user) exec "$CLI" who ;;
+      list) exec "$CLI" ls "${3:-/}" ;;
+      upload)
+        [[ $# -eq 4 ]] || { usage; exit 2; }
+        exec "$CLI" upload "$3" "$4" --policy rsync
+        ;;
+      download)
+        [[ $# -eq 3 ]] || { usage; exit 2; }
+        exec "$CLI" download "$3"
+        ;;
+      *) usage; exit 2 ;;
+    esac
+    ;;
+  quark)
+    set -a
+    # shellcheck disable=SC1091
+    source "$ROOT/config/quark/.env"
+    set +a
+    CLI="$ROOT/bin/kuake"
+    case "$ACTION" in
+      user) exec "$CLI" user ;;
+      list) exec "$CLI" list "${3:-/}" ;;
+      upload)
+        [[ $# -eq 4 ]] || { usage; exit 2; }
+        target="$4"
+        [[ "$target" == */ ]] && target="${target}$(basename "$3")"
+        exec "$CLI" upload "$3" "$target"
+        ;;
+      download)
+        [[ $# -ge 3 && $# -le 4 ]] || { usage; exit 2; }
+        exec "$CLI" download "$3" "${4:-$ROOT/downloads}"
+        ;;
+      *) usage; exit 2 ;;
+    esac
+    ;;
+  *) usage; exit 2 ;;
+esac

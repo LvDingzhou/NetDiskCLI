@@ -1,0 +1,15 @@
+# 二进制
+bin/BaiduPCS-Go
+bin/kuake
+
+# 凭据（绝不提交）
+config/baidupcs/pcs_config.json
+config/baidupcs/pcs_uploading.json
+config/quark/.env
+
+# 数据和临时文件
+staging/
+downloads/
+logs/
+*.tar.gz
+*.sha256
